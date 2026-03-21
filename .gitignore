@@ -1,0 +1,36 @@
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+
+# Node
+node_modules/
+dist/
+build/
+*.log
+npm-debug.log*
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+venv/
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# AI model artifacts (large binary files)
+ai-model-service/model/*.h5
+ai-model-service/model/*.pt
+ai-model-service/model/*.pth
+ai-model-service/model/*.onnx
+ai-model-service/model/*.pb
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
