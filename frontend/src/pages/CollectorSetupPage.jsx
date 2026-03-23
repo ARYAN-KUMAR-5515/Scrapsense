@@ -4,13 +4,19 @@ import { Settings, Loader2, SlidersHorizontal } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getCollectorProfile, upsertCollectorProfile, getMe } from '../api/apiService';
 import { useAuth } from '../context/AuthContext';
-import DamageScoreGauge from '../components/ui/DamageScoreGauge';
 
 const INDIAN_CITIES = [
   'mumbai','delhi','bangalore','hyderabad','ahmedabad','chennai',
   'kolkata','surat','pune','jaipur','lucknow','kanpur','nagpur',
   'indore','thane','bhopal','visakhapatnam','patna','vadodara',
   'ghaziabad','ludhiana','agra','nashik','faridabad','meerut',
+];
+
+const CATEGORY_OPTIONS = [
+  { label: "Working / Minor Issue", value: "WORKING" },
+  { label: "Repairable", value: "REPAIRABLE" },
+  { label: "Dead / Heavy Damage", value: "DEAD" },
+  { label: "Parts Only", value: "PARTS" },
 ];
 
 export default function CollectorSetupPage() {
@@ -20,8 +26,8 @@ export default function CollectorSetupPage() {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     businessName: '', city: '', address: '', phone: '',
-    minDamageScore: 20, maxDamageScore: 70,
   });
+  const [categories, setCategories] = useState([]);
 
   useEffect(() => {
     getCollectorProfile()
@@ -32,9 +38,8 @@ export default function CollectorSetupPage() {
           city: c.city || '',
           address: c.address || '',
           phone: c.phone || '',
-          minDamageScore: c.minDamageScore ?? 20,
-          maxDamageScore: c.maxDamageScore ?? 70,
         });
+        setCategories(c.categories || []);
       })
       .catch(() => {}) // New collector — no profile yet
       .finally(() => setLoading(false));
@@ -42,11 +47,9 @@ export default function CollectorSetupPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (form.minDamageScore > form.maxDamageScore)
-      return toast.error('Min score cannot exceed max score.');
     setSaving(true);
     try {
-      await upsertCollectorProfile(form);
+      await upsertCollectorProfile({ ...form, categories });
       toast.success('Profile saved!');
       navigate('/collector');
     } catch (err) {
@@ -56,8 +59,6 @@ export default function CollectorSetupPage() {
       setSaving(false);
     }
   };
-
-  const midScore = Math.round((form.minDamageScore + form.maxDamageScore) / 2);
 
   if (loading) return <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="skeleton h-16 rounded-2xl" />)}</div>;
 
@@ -106,62 +107,38 @@ export default function CollectorSetupPage() {
           </div>
         </div>
 
-        {/* Damage score range */}
+        {/* Category preferences */}
         <div className="card space-y-5">
           <div className="flex items-center gap-2">
             <SlidersHorizontal size={15} className="text-brand-600" />
-            <h2 className="text-sm font-semibold text-gray-700">Damage Score Preference</h2>
+            <h2 className="text-sm font-semibold text-gray-700">Device Categories</h2>
           </div>
           <p className="text-xs text-gray-400 -mt-3">
-            You will only receive requests whose AI damage score falls within your defined range.
+            Select the types of devices you're interested in collecting.
           </p>
 
-          {/* Live preview gauge */}
-          <div className="flex justify-center">
-            <DamageScoreGauge score={midScore} size="md" />
-          </div>
-
-          {/* Range display */}
-          <div className="flex items-center justify-between bg-gray-50 rounded-xl px-4 py-3">
-            <div className="text-center">
-              <p className="text-2xl font-bold text-orange-500">{form.minDamageScore}</p>
-              <p className="text-xs text-gray-400">Min Score</p>
-            </div>
-            <div className="flex-1 mx-4 h-2 bg-gray-200 rounded-full relative">
-              <div className="absolute h-full bg-brand-400 rounded-full"
-                style={{
-                  left: `${form.minDamageScore}%`,
-                  right: `${100 - form.maxDamageScore}%`,
-                }} />
-            </div>
-            <div className="text-center">
-              <p className="text-2xl font-bold text-red-500">{form.maxDamageScore}</p>
-              <p className="text-xs text-gray-400">Max Score</p>
-            </div>
-          </div>
-
-          {/* Sliders */}
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <label className="flex justify-between text-xs font-medium text-gray-600">
-                <span>Minimum Score</span><span className="text-orange-500">{form.minDamageScore}</span>
+          <div className="space-y-3">
+            {CATEGORY_OPTIONS.map((option) => (
+              <label key={option.value} className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={categories.includes(option.value)}
+                  onChange={() => {
+                    setCategories(prev =>
+                      prev.includes(option.value)
+                        ? prev.filter(cat => cat !== option.value)
+                        : [...prev, option.value]
+                    );
+                  }}
+                  className="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 rounded focus:ring-brand-500"
+                />
+                <span className="text-sm text-gray-700">{option.label}</span>
               </label>
-              <input type="range" min={0} max={99} className="w-full accent-orange-500"
-                value={form.minDamageScore}
-                onChange={(e) => setForm({ ...form, minDamageScore: Math.min(Number(e.target.value), form.maxDamageScore - 1) })} />
-            </div>
-            <div className="space-y-1">
-              <label className="flex justify-between text-xs font-medium text-gray-600">
-                <span>Maximum Score</span><span className="text-red-500">{form.maxDamageScore}</span>
-              </label>
-              <input type="range" min={1} max={100} className="w-full accent-red-500"
-                value={form.maxDamageScore}
-                onChange={(e) => setForm({ ...form, maxDamageScore: Math.max(Number(e.target.value), form.minDamageScore + 1) })} />
-            </div>
+            ))}
           </div>
 
           <p className="text-xs text-gray-400 text-center">
-            You'll receive requests scored <strong>{form.minDamageScore}–{form.maxDamageScore}</strong> in{' '}
+            You'll receive requests for devices in the selected categories in{' '}
             <strong className="capitalize">{form.city || 'your city'}</strong>.
           </p>
         </div>

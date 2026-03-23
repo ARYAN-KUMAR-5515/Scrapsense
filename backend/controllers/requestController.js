@@ -15,6 +15,14 @@ const { findMatchingCollectors } = require('../services/matchingService');
 const { estimatePrice } = require('../utils/priceEstimator');
 const { REQUEST_STATUS, OFFER_STATUS } = require('../config');
 
+// Helper function to determine category based on working condition and damage score
+function determineCategory(working, score) {
+  if (working === "Fully working" && score < 30) return "WORKING";
+  if (working === "Partially working") return "REPAIRABLE";
+  if (working === "Not working" && score < 80) return "DEAD";
+  if (working === "Not working" && score >= 80) return "PARTS";
+}
+
 // Multer — in-memory storage (buffer forwarded to AI service)
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -80,7 +88,7 @@ const createRequest = async (req, res) => {
     return res.status(400).json({ success: false, message: 'Image file is required.' });
   }
 
-  const { brand, model, city, imei } = req.body;
+  const { brand, model, city, imei, workingCondition } = req.body;
 
   // Validate required fields
   if (!brand || !model || !city || !imei) {
@@ -106,6 +114,9 @@ const createRequest = async (req, res) => {
   const matchedCollectors = await findMatchingCollectors(city, damageScore);
   const matchedCollectorIds = matchedCollectors.map((c) => c._id);
 
+  // Compute category based on working condition and damage score
+  const category = determineCategory(workingCondition, damageScore);
+
   // Persist request
   const newRequest = await Request.create({
     userId: req.user._id,
@@ -120,6 +131,8 @@ const createRequest = async (req, res) => {
     estimatedPrice: pricing.estimatedPrice,
     estimatedPriceLower: pricing.lower,
     estimatedPriceUpper: pricing.upper,
+    workingCondition,
+    category,
     matchedCollectorIds,
     status: matchedCollectorIds.length > 0 ? REQUEST_STATUS.PENDING_OFFERS : REQUEST_STATUS.PENDING_ANALYSIS,
   });

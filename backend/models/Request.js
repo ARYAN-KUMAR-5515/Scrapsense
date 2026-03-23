@@ -14,6 +14,16 @@ const requestSchema = new mongoose.Schema(
     model: { type: String, required: true, trim: true },
     city: { type: String, required: true, lowercase: true, trim: true, index: true },
     imei: { type: String, required: true, trim: true },
+    
+    // Device condition and category
+    workingCondition: {
+      type: String,
+      enum: ["Fully working", "Partially working", "Not working"],
+    },
+    category: {
+      type: String,
+      enum: ["WORKING", "REPAIRABLE", "DEAD", "PARTS"],
+    },
 
     // AI output
     imageRef: { type: String }, // URL/path to uploaded image

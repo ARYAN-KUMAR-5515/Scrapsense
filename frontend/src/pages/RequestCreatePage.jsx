@@ -1,4 +1,4 @@
-import { useState } from 'react';
+ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ScanLine, ArrowRight, ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -31,6 +31,7 @@ export default function RequestCreatePage() {
   // Step 1
   const [city, setCity] = useState('');
   const [imei, setImei] = useState('');
+  const [workingCondition, setWorkingCondition] = useState("Fully working");
 
   // Step 2
   const [submitting, setSubmitting] = useState(false);
@@ -85,6 +86,7 @@ export default function RequestCreatePage() {
       fd.append('model', model.trim());
       fd.append('city', city);
       fd.append('imei', imei);
+      fd.append('workingCondition', workingCondition);
       const { data } = await createRequest(fd);
       toast.success(`Request created! Matched with ${data.matchedCollectorsCount} collector(s).`);
       navigate(`/requests/${data.request._id}`);
@@ -181,6 +183,20 @@ export default function RequestCreatePage() {
               {INDIAN_CITIES.map((c) => (
                 <option key={c} value={c} className="capitalize">{c.charAt(0).toUpperCase() + c.slice(1)}</option>
               ))}
+            </select>
+          </div>
+
+          {/* Working Condition */}
+          <div className="space-y-1">
+            <label className="block text-sm font-medium text-gray-700">Working Condition</label>
+            <select 
+              className="input" 
+              value={workingCondition} 
+              onChange={(e) => setWorkingCondition(e.target.value)}
+            >
+              <option value="Fully working">Fully working</option>
+              <option value="Partially working">Partially working</option>
+              <option value="Not working">Not working</option>
             </select>
           </div>
 

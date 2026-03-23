@@ -8,18 +8,11 @@ const { USER_ROLES } = require('../config');
 
 // POST /api/collectors/profile  — create or update collector profile
 const upsertProfile = async (req, res) => {
-  const { businessName, city, address, phone, minDamageScore, maxDamageScore } = req.body;
-
-  if (minDamageScore == null || maxDamageScore == null || minDamageScore > maxDamageScore) {
-    return res.status(400).json({
-      success: false,
-      message: 'minDamageScore and maxDamageScore are required and min must be ≤ max.',
-    });
-  }
+  const { businessName, city, address, phone, categories } = req.body;
 
   const collector = await Collector.findOneAndUpdate(
     { userId: req.user._id },
-    { businessName, city: city?.toLowerCase().trim(), address, phone, minDamageScore, maxDamageScore },
+    { businessName, city: city?.toLowerCase().trim(), address, phone, categories: categories || [] },
     { upsert: true, new: true, runValidators: true }
   );
 
@@ -45,6 +38,7 @@ const getMatchedRequests = async (req, res) => {
 
   const requests = await Request.find({
     matchedCollectorIds: collector._id,
+    category: { $in: collector.categories },
     status: { $in: [REQUEST_STATUS.PENDING_OFFERS, REQUEST_STATUS.OFFERS_RECEIVED] },
   })
     .populate('userId', 'fullName email phone')

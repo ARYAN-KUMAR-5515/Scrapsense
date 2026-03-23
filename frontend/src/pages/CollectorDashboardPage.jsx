@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getCollectorMatchedRequests, getCollectorProfile } from '../api/apiService';
 import { ChevronRight, PackageSearch, Settings, SlidersHorizontal } from 'lucide-react';
-import DamageScoreGauge from '../components/ui/DamageScoreGauge';
 import StatusBadge from '../components/ui/StatusBadge';
 import { formatCurrency, getScoreBand } from '../hooks/useScoreUtils';
 import { useAuth } from '../context/AuthContext';
@@ -43,27 +42,26 @@ export default function CollectorDashboardPage() {
             <SlidersHorizontal size={15} className="text-blue-600" />
             <h2 className="text-sm font-semibold text-gray-700">{profile.businessName}</h2>
           </div>
-          <div className="grid grid-cols-3 gap-3 text-center">
+          <div className="grid grid-cols-1 gap-3">
             <div>
               <p className="text-xl font-bold text-blue-600 capitalize">{profile.city}</p>
               <p className="text-xs text-gray-400">Service City</p>
             </div>
             <div>
-              <p className="text-xl font-bold text-orange-500">{profile.minDamageScore}</p>
-              <p className="text-xs text-gray-400">Min Score</p>
-            </div>
-            <div>
-              <p className="text-xl font-bold text-red-500">{profile.maxDamageScore}</p>
-              <p className="text-xs text-gray-400">Max Score</p>
+              <p className="text-sm font-semibold text-gray-700">Preferred Categories</p>
+              <div className="flex gap-2 flex-wrap">
+                {profile.categories && profile.categories.length > 0 ? (
+                  profile.categories.map((cat) => (
+                    <span key={cat} className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm">
+                      {cat}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-sm text-gray-400">No categories selected</span>
+                )}
+              </div>
             </div>
           </div>
-          <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-            <div className="h-full bg-gradient-to-r from-orange-400 to-red-500 rounded-full"
-              style={{ marginLeft: `${profile.minDamageScore}%`, width: `${profile.maxDamageScore - profile.minDamageScore}%` }} />
-          </div>
-          <p className="text-xs text-gray-400 text-center">
-            Accepted score range: <strong>{profile.minDamageScore} – {profile.maxDamageScore}</strong>
-          </p>
         </div>
       )}
 
@@ -104,7 +102,7 @@ export default function CollectorDashboardPage() {
           <h3 className="font-semibold text-gray-700">No matched requests yet</h3>
           <p className="text-sm text-gray-400 mt-1 max-w-xs">
             You'll appear here when a user in <strong className="capitalize">{profile?.city}</strong>{' '}
-            submits a device with score <strong>{profile?.minDamageScore}–{profile?.maxDamageScore}</strong>.
+            submits a device in one of your selected categories.
           </p>
         </div>
       ) : (

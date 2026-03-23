@@ -18,18 +18,10 @@ const collectorSchema = new mongoose.Schema(
     },
     address: { type: String, trim: true },
     phone: { type: String, trim: true },
-    // Damage score preference range (0–100)
-    minDamageScore: {
-      type: Number,
-      required: true,
-      min: 0,
-      max: 100,
-    },
-    maxDamageScore: {
-      type: Number,
-      required: true,
-      min: 0,
-      max: 100,
+    categories: {
+      type: [String],
+      enum: ["WORKING", "REPAIRABLE", "DEAD", "PARTS"],
+      default: []
     },
     isActive: { type: Boolean, default: true },
     totalOffersSubmitted: { type: Number, default: 0 },
@@ -39,7 +31,7 @@ const collectorSchema = new mongoose.Schema(
 );
 
 // Compound index to accelerate matching queries
-collectorSchema.index({ city: 1, minDamageScore: 1, maxDamageScore: 1 });
+collectorSchema.index({ city: 1, categories: 1 });
 
 collectorSchema.virtual('acceptanceRate').get(function () {
   if (!this.totalOffersSubmitted) return 0;
