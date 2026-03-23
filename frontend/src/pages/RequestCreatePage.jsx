@@ -46,8 +46,26 @@ export default function RequestCreatePage() {
       fd.append('brand', brand.trim());
       fd.append('model', model.trim());
       const { data } = await analyzeDevice(fd);
-      setAnalysis(data.analysis);
-      setStep(1);
+      
+      // Handle both dummy and real AI response formats
+      const result = data.data || data.analysis;
+      
+      if (result) {
+        // Convert dummy format to match real AI format
+        const analysisData = result.damageLevel ? {
+          damageScore: result.confidence ? Math.round(result.confidence * 100) : 50,
+          estimatedPrice: result.estimatedValue,
+          lower: Math.round(result.estimatedValue * 0.8),
+          upper: Math.round(result.estimatedValue * 1.2),
+          basePrice: result.estimatedValue,
+          aiConfidence: result.confidence
+        } : result;
+        
+        setAnalysis(analysisData);
+        setStep(1);
+      } else {
+        throw new Error('Invalid analysis response format');
+      }
     } catch (err) {
       toast.error(err.message);
     } finally {

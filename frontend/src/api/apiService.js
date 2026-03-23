@@ -6,8 +6,16 @@ const api = axios.create({
   timeout: 60_000,
 });
 
-// Attach Supabase JWT to every request
+// Attach JWT token to every request (from localStorage for JWT auth, Supabase for Google auth)
 api.interceptors.request.use(async (config) => {
+  // Check for JWT token from email/password auth
+  const jwtToken = localStorage.getItem('ss_token');
+  if (jwtToken) {
+    config.headers.Authorization = `Bearer ${jwtToken}`;
+    return config;
+  }
+  
+  // Fall back to Supabase session for Google OAuth
   const { data } = await supabase.auth.getSession();
   const token = data?.session?.access_token;
   if (token) {
@@ -27,6 +35,8 @@ api.interceptors.response.use(
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 export const registerProfile = (data) => api.post('/auth/register', data);
+export const registerJWT = (data) => api.post('/auth/jwt/register', data);
+export const loginJWT = (data) => api.post('/auth/jwt/login', data);
 export const getMe = () => api.get('/auth/me');
 export const updateMe = (data) => api.patch('/auth/me', data);
 

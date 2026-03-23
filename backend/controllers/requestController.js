@@ -30,6 +30,22 @@ const upload = multer({
 // ─── POST /api/requests/analyze ──────────────────────────────────────────────
 // Step 1: Upload image → get damage score + price estimate (no DB write yet)
 const analyzeDevice = async (req, res) => {
+  console.log("USE_DUMMY_AI:", process.env.USE_DUMMY_AI);
+
+  if (process.env.USE_DUMMY_AI === 'true') {
+    console.log("Using dummy AI response");
+
+    return res.json({
+      success: true,
+      data: {
+        damageLevel: 'Moderate',
+        estimatedValue: 4500,
+        confidence: 0.87,
+        issues: ['Screen scratches', 'Minor dents'],
+      },
+    });
+  }
+
   if (!req.file) {
     return res.status(400).json({ success: false, message: 'Image file is required.' });
   }

@@ -1,9 +1,10 @@
 /**
  * authMiddleware.js
- * Verifies the Supabase JWT sent in Authorization: Bearer <token>
+ * Verifies both Supabase JWT and custom JWT tokens
  * and attaches the decoded user to req.user.
  */
 
+const jwt = require('jsonwebtoken');
 const { createClient } = require('@supabase/supabase-js');
 const User = require('../models/User');
 
@@ -14,32 +15,38 @@ const supabase = createClient(
 
 const protect = async (req, res, next) => {
   const authHeader = req.headers.authorization;
+
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ success: false, message: 'No token provided.' });
   }
 
   const token = authHeader.split(' ')[1];
 
+  // Try Supabase first
   const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data?.user) {
-    return res.status(401).json({ success: false, message: 'Invalid or expired token.' });
+
+  if (data?.user) {
+    req.supabaseUser = data.user;
+
+    const dbUser = await User.findOne({ supabaseUid: data.user.id });
+    if (!dbUser) return res.status(401).json({ success: false, message: 'User not found' });
+
+    req.user = dbUser;
+    return next();
   }
 
-  // Attach Supabase user info
-  req.supabaseUser = data.user;
+  // Fallback to JWT
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id);
 
-  // Load role from MongoDB
-  let dbUser = await User.findOne({ supabaseUid: data.user.id });
-  if (!dbUser) {
-    dbUser = await User.create({
-      supabaseUid: data.user.id,
-      email: data.user.email,
-      role: 'USER'
-    });
+    if (!user) return res.status(401).json({ success: false, message: 'User not found' });
+
+    req.user = user;
+    return next();
+  } catch {
+    return res.status(401).json({ success: false, message: 'Invalid token' });
   }
-
-  req.user = dbUser;
-  next();
 };
 
 module.exports = { protect };

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { supabase } from '../api/supabaseClient';
-import { getMe, registerProfile } from '../api/apiService';
+import { getMe, registerProfile, registerJWT, loginJWT } from '../api/apiService';
 
 const AuthContext = createContext(null);
 
@@ -19,14 +19,39 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    // Initial session load
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      if (data.session) fetchProfile().finally(() => setLoading(false));
-      else setLoading(false);
-    });
+    // Initial session load - check both Supabase and JWT tokens
+    const initializeAuth = async () => {
+      // Check for JWT token first (email/password auth)
+      const jwtToken = localStorage.getItem('ss_token');
+      const jwtUser = localStorage.getItem('ss_user');
+      
+      if (jwtToken && jwtUser) {
+        try {
+          const user = JSON.parse(jwtUser);
+          setSession({ access_token: jwtToken });
+          setProfile({ user });
+          setLoading(false);
+          return;
+        } catch (error) {
+          // Invalid JWT user data, clear it
+          localStorage.removeItem('ss_token');
+          localStorage.removeItem('ss_user');
+        }
+      }
 
-    // Listen for auth state changes
+      // Fall back to Supabase session (Google OAuth)
+      const { data } = await supabase.auth.getSession();
+      setSession(data.session);
+      if (data.session) {
+        fetchProfile().finally(() => setLoading(false));
+      } else {
+        setLoading(false);
+      }
+    };
+
+    initializeAuth();
+
+    // Listen for Supabase auth state changes (Google OAuth)
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       if (session) {
@@ -41,22 +66,41 @@ export const AuthProvider = ({ children }) => {
   }, [fetchProfile]);
 
   const signUp = async (email, password, fullName, role) => {
-    const { data, error } = await supabase.auth.signUp({ email, password });
+    // Use JWT registration instead of Supabase
+    const { data, error } = await registerJWT({ email, password, fullName, role });
     if (error) throw new Error(error.message);
-    // Create MongoDB profile
-    await registerProfile({ fullName, role });
-    await fetchProfile();
+    
+    // Store JWT token
+    localStorage.setItem('ss_token', data.token);
+    localStorage.setItem('ss_user', JSON.stringify(data.user));
+    
+    // Set session for AuthContext compatibility
+    setSession({ access_token: data.token });
+    setProfile({ user: data.user });
+    
     return data;
   };
 
   const signIn = async (email, password) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    // Use JWT login instead of Supabase
+    const { data, error } = await loginJWT({ email, password });
     if (error) throw new Error(error.message);
+    
+    // Store JWT token
+    localStorage.setItem('ss_token', data.token);
+    localStorage.setItem('ss_user', JSON.stringify(data.user));
+    
+    // Set session for AuthContext compatibility
+    setSession({ access_token: data.token });
+    setProfile({ user: data.user });
+    
     return data;
   };
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    localStorage.removeItem('ss_token');
+    localStorage.removeItem('ss_user');
     setProfile(null);
   };
 

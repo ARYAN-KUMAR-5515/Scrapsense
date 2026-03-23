@@ -16,7 +16,7 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const { session } = await signIn(form.email, form.password);
+      await signIn(form.email, form.password);
       // Role-based redirect happens via AuthContext + ProtectedRoute
       // We optimistically navigate; ProtectedRoute will correct if needed
       navigate('/dashboard');

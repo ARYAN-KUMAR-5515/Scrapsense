@@ -28,6 +28,10 @@ router.post('/auth/register', protect, authCtrl.register);
 router.get('/auth/me', protect, authCtrl.getMe);
 router.patch('/auth/me', protect, authCtrl.updateMe);
 
+// ─── JWT Auth Routes ──────────────────────────────────────────────────────────
+router.post('/auth/jwt/register', authCtrl.registerJWT);
+router.post('/auth/jwt/login', authCtrl.login);
+
 // ─── Collector ────────────────────────────────────────────────────────────────
 router.post(
   '/collectors/profile',
