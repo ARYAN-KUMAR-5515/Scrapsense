@@ -1,15 +1,17 @@
 import axios from 'axios';
 import { supabase } from './supabaseClient';
 
+console.log("VITE_API_BASE_URL:", import.meta.env.VITE_API_BASE_URL);
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: 'http://localhost:5000/api',
   timeout: 60_000,
 });
 
 // Attach JWT token to every request (from localStorage for JWT auth, Supabase for Google auth)
 api.interceptors.request.use(async (config) => {
   // Check for JWT token from email/password auth
-  const jwtToken = localStorage.getItem('ss_token');
+  const jwtToken = localStorage.getItem('token');
   if (jwtToken) {
     config.headers.Authorization = `Bearer ${jwtToken}`;
     return config;

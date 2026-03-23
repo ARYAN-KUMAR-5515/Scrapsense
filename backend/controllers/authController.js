@@ -102,7 +102,11 @@ const login = async (req, res) => {
     }
 
     // Generate JWT token
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign(
+      { id: user._id },
+      process.env.JWT_SECRET || "dev_secret_key",
+      { expiresIn: '7d' }
+    );
 
     res.status(200).json({
       success: true,
@@ -111,7 +115,8 @@ const login = async (req, res) => {
       user
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Login failed. Please try again.' });
+    console.error("LOGIN ERROR:", error);
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 

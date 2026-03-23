@@ -46,11 +46,13 @@ export default function CollectorSetupPage() {
       return toast.error('Min score cannot exceed max score.');
     setSaving(true);
     try {
-      await upsertCollectorProfile(form);
+      const res = await upsertCollectorProfile(form);
+      console.log("Profile saved:", res.data);
       await refreshProfile();
       toast.success('Profile saved!');
       navigate('/collector');
     } catch (err) {
+      console.error("Save error:", err);
       toast.error(err.message);
     } finally {
       setSaving(false);

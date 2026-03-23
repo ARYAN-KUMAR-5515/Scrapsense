@@ -3,6 +3,8 @@
  * All API routes for ScrapSense AI.
  */
 
+console.log("ROUTES FILE LOADED");
+
 const express = require('express');
 const router = express.Router();
 
@@ -12,6 +14,7 @@ const { USER_ROLES } = require('./config');
 
 const authCtrl = require('./controllers/authController');
 const collectorCtrl = require('./controllers/collectorController');
+console.log("collectorCtrl:", collectorCtrl);
 const {
   upload,
   analyzeDevice,

@@ -36,7 +36,12 @@ app.use('/api/', limiter);
 app.get('/health', (_req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
 
 // ── Routes ────────────────────────────────────────────────────────────────────
+app.use((req, res, next) => {
+console.log("➡️ Incoming:", req.method, req.originalUrl);
+next();
+});
 app.use('/api', routes);
+console.log("Routes mounted on /api");
 
 // ── Global error handler ─────────────────────────────────────────────────────
 // eslint-disable-next-line no-unused-vars
