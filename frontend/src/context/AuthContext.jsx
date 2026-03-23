@@ -1,16 +1,38 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { getMe, registerJWT, loginJWT } from '../api/apiService';
+import { supabase } from '../api/supabaseClient';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [session, setSession] = useState(null);
 
+  // Initialize auth state
   useEffect(() => {
-    const loadUser = async () => {
-      const token = localStorage.getItem('token');
+    const initializeAuth = async () => {
+      // Check for existing Supabase session
+      const { data } = await supabase.auth.getSession();
+      
+      if (data.session) {
+        setSession(data.session);
 
+        // IMPORTANT: fetch backend profile
+        try {
+          const res = await getMe();
+          setUser(res.data.user);
+        } catch (err) {
+          console.error("Failed to fetch profile after Google login", err);
+          setUser(null);
+        }
+
+        setLoading(false);
+        return;
+      }
+
+      // Check for existing JWT token
+      const token = localStorage.getItem('token');
       if (!token) {
         setLoading(false);
         return;
@@ -28,7 +50,29 @@ export const AuthProvider = ({ children }) => {
       }
     };
 
-    loadUser();
+    initializeAuth();
+
+    // Listen for auth state changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (session) {
+          setSession(session);
+
+          getMe()
+            .then((res) => setUser(res.data.user))
+            .catch(() => setUser(null))
+            .finally(() => setLoading(false));
+        } else {
+          setSession(null);
+          setUser(null);
+          setLoading(false);
+        }
+      }
+    );
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signUp = async (email, password, fullName, role) => {
@@ -53,9 +97,18 @@ export const AuthProvider = ({ children }) => {
     return data;
   };
 
-  const signOut = () => {
+  const signOut = async () => {
+    try {
+      // Sign out from Supabase
+      await supabase.auth.signOut();
+    } catch (err) {
+      console.error("Supabase sign out error:", err);
+    }
+    
+    // Clear local storage and state
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    setSession(null);
     setUser(null);
   };
 
