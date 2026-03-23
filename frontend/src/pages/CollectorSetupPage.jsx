@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Settings, Loader2, SlidersHorizontal } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getCollectorProfile, upsertCollectorProfile } from '../api/apiService';
+import { getCollectorProfile, upsertCollectorProfile, getMe } from '../api/apiService';
 import { useAuth } from '../context/AuthContext';
 import DamageScoreGauge from '../components/ui/DamageScoreGauge';
 
@@ -14,7 +14,7 @@ const INDIAN_CITIES = [
 ];
 
 export default function CollectorSetupPage() {
-  const { refreshProfile } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -46,9 +46,7 @@ export default function CollectorSetupPage() {
       return toast.error('Min score cannot exceed max score.');
     setSaving(true);
     try {
-      const res = await upsertCollectorProfile(form);
-      console.log("Profile saved:", res.data);
-      await refreshProfile();
+      await upsertCollectorProfile(form);
       toast.success('Profile saved!');
       navigate('/collector');
     } catch (err) {

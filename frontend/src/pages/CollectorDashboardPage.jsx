@@ -14,15 +14,6 @@ export default function CollectorDashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchProfile = async () => {
-      try {
-        const res = await getCollectorProfile();
-        console.log("Profile API:", res.data);
-      } catch (err) {
-        console.error("Profile error:", err);
-      }
-    };
-
     Promise.all([getCollectorMatchedRequests(), getCollectorProfile()])
       .then(([rRes, pRes]) => {
         setRequests(rRes.data.requests);
@@ -30,8 +21,6 @@ export default function CollectorDashboardPage() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-      
-    fetchProfile();
   }, []);
 
   return (

@@ -1,8 +1,6 @@
 import axios from 'axios';
 import { supabase } from './supabaseClient';
 
-console.log("VITE_API_BASE_URL:", import.meta.env.VITE_API_BASE_URL);
-
 const api = axios.create({
   baseURL: 'http://localhost:5000/api',
   timeout: 60_000,
