@@ -64,4 +64,11 @@ export const acceptOffer = (requestId, offerId) =>
 export const schedulePickup = (requestId, data) =>
   api.post(`/requests/${requestId}/schedule-pickup`, data);
 
+// ── Device Catalog ────────────────────────────────────────────────────────────
+export const getBrands = () =>
+  api.get('/devices/brands');
+
+export const getModels = (brand) =>
+  api.get(`/devices/models/${brand}`);
+
 export default api;

@@ -1,8 +1,8 @@
- import { useState } from 'react';
+ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ScanLine, ArrowRight, ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { analyzeDevice, createRequest } from '../api/apiService';
+import { analyzeDevice, createRequest, getBrands, getModels } from '../api/apiService';
 import ImageUploadZone from '../components/ui/ImageUploadZone';
 import DamageScoreGauge from '../components/ui/DamageScoreGauge';
 import PriceRangeCard from '../components/ui/PriceRangeCard';
@@ -25,6 +25,8 @@ export default function RequestCreatePage() {
   const [imageFile, setImageFile] = useState(null);
   const [brand, setBrand] = useState('');
   const [model, setModel] = useState('');
+  const [brands, setBrands] = useState([]);
+  const [models, setModels] = useState([]);
   const [analysing, setAnalysing] = useState(false);
   const [analysis, setAnalysis] = useState(null); // { damageScore, estimatedPrice, lower, upper, basePrice }
 
@@ -35,6 +37,25 @@ export default function RequestCreatePage() {
 
   // Step 2
   const [submitting, setSubmitting] = useState(false);
+
+  // Load brands on component mount
+  useEffect(() => {
+    getBrands().then(res => setBrands(res.data.brands));
+  }, []);
+
+  // Handle brand change and load models
+  const handleBrandChange = async (e) => {
+    const selectedBrand = e.target.value;
+    setBrand(selectedBrand);
+    setModel('');
+
+    if (selectedBrand) {
+      const res = await getModels(selectedBrand);
+      setModels(res.data.models);
+    } else {
+      setModels([]);
+    }
+  };
 
   // ── Step 0: Analyse ──────────────────────────────────────────────────────────
   const handleAnalyse = async () => {
@@ -127,13 +148,31 @@ export default function RequestCreatePage() {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="block text-sm font-medium text-gray-700">Brand</label>
-              <input className="input" placeholder="e.g. Samsung" value={brand}
-                onChange={(e) => setBrand(e.target.value)} disabled={analysing} />
+              <select 
+                className="input" 
+                value={brand} 
+                onChange={handleBrandChange}
+                disabled={analysing}
+              >
+                <option value="">Select Brand</option>
+                {brands.map(b => (
+                  <option key={b} value={b}>{b}</option>
+                ))}
+              </select>
             </div>
             <div className="space-y-1">
               <label className="block text-sm font-medium text-gray-700">Model</label>
-              <input className="input" placeholder="e.g. Galaxy S23" value={model}
-                onChange={(e) => setModel(e.target.value)} disabled={analysing} />
+              <select
+                className="input"
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                disabled={analysing || !brand}
+              >
+                <option value="">Select Model</option>
+                {models.map(m => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
             </div>
           </div>
 

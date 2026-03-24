@@ -9,12 +9,12 @@ const Request = require('../models/Request');
 const Offer = require('../models/Offer');
 const PickupSchedule = require('../models/PickupSchedule');
 const Collector = require('../models/Collector');
+const Device = require('../models/Device');
 const { analyzeImage } = require('../services/aiService');
 const { validateIMEI } = require('../services/imeiService');
 const { findMatchingCollectors } = require('../services/matchingService');
 const { estimatePrice } = require('../utils/priceEstimator');
 const { REQUEST_STATUS, OFFER_STATUS } = require('../config');
-const deviceCatalog = require('../data/deviceCatalog');
 
 // Helper function to determine category based on working condition and damage score
 function determineCategory(working, score) {
@@ -115,14 +115,20 @@ const createRequest = async (req, res) => {
   // AI analysis
   const { damageScore, confidence } = await analyzeImage(req.file.buffer, req.file.originalname);
 
-  // Get device info from catalog
-  const brandKey = brand.toLowerCase();
-  const modelKey = model.toLowerCase();
+  // Get device info from MongoDB Device model
+  const device = await Device.findOne({
+    brand: brand.toLowerCase(),
+    model: model.toLowerCase(),
+  });
 
-  const device = deviceCatalog[brandKey]?.[modelKey];
+  if (!device) {
+    return res.status(400).json({
+      success: false,
+      message: 'Device not supported',
+    });
+  }
 
-  const basePrice = device?.basePrice || 5000;
-  const launchYear = device?.launchYear || new Date().getFullYear();
+  const { basePrice, launchYear } = device;
 
   // Price estimation
   const pricing = estimatePrice(brand, model, damageScore);

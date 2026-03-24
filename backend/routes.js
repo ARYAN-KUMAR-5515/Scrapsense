@@ -10,6 +10,7 @@ const { protect } = require('./middlewares/authMiddleware');
 const { requireRole } = require('./middlewares/roleMiddleware');
 const { USER_ROLES } = require('./config');
 
+const Device = require('./models/Device');
 const authCtrl = require('./controllers/authController');
 const collectorCtrl = require('./controllers/collectorController');
 const {
@@ -95,5 +96,22 @@ router.post(
   requireRole(USER_ROLES.USER),
   schedulePickup
 );
+
+// ─── Device Catalog ───────────────────────────────────────────────────────────
+// Get all brands
+router.get('/devices/brands', async (req, res) => {
+  const brands = await Device.distinct('brand');
+  res.json({ success: true, brands });
+});
+
+// Get models by brand
+router.get('/devices/models/:brand', async (req, res) => {
+  const { brand } = req.params;
+  const models = await Device.find({ brand }).select('model');
+  res.json({
+    success: true,
+    models: models.map(m => m.model),
+  });
+});
 
 module.exports = router;
