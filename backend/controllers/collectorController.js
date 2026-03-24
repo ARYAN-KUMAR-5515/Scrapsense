@@ -30,21 +30,33 @@ const getProfile = async (req, res) => {
 
 // GET /api/collectors/requests  — matched requests visible to this collector
 const getMatchedRequests = async (req, res) => {
-  const collector = await Collector.findOne({ userId: req.user._id });
-  if (!collector) return res.status(404).json({ success: false, message: 'Collector profile not found.' });
+  // Fetch collector
+  const collector = await Collector.findOne({ userId: req.user.id });
 
+  if (!collector) {
+    return res.json({ success: true, requests: [] });
+  }
+
+  // Get categories
+  const categories = collector.categories || [];
+
+  if (categories.length === 0) {
+    return res.json({ success: true, requests: [] });
+  }
+
+  // Fetch matching requests
   const Request = require('../models/Request');
   const { REQUEST_STATUS } = require('../config');
 
   const requests = await Request.find({
-    matchedCollectorIds: collector._id,
-    category: { $in: collector.categories },
-    status: { $in: [REQUEST_STATUS.PENDING_OFFERS, REQUEST_STATUS.OFFERS_RECEIVED] },
+    city: collector.city,
+    status: { $in: ["OPEN", "PENDING_ANALYSIS"] },
+    category: { $in: categories }
   })
-    .populate('userId', 'fullName email phone')
-    .sort({ createdAt: -1 })
-    .lean();
+  .populate('userId', 'fullName email')
+  .sort({ createdAt: -1 });
 
+  // Return
   res.json({ success: true, requests });
 };
 

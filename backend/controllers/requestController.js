@@ -17,10 +17,20 @@ const { REQUEST_STATUS, OFFER_STATUS } = require('../config');
 
 // Helper function to determine category based on working condition and damage score
 function determineCategory(working, score) {
-  if (working === "Fully working" && score < 30) return "WORKING";
-  if (working === "Partially working") return "REPAIRABLE";
-  if (working === "Not working" && score < 80) return "DEAD";
-  if (working === "Not working" && score >= 80) return "PARTS";
+  if (working === "Fully working") {
+    if (score < 10) return "REFURBISHABLE";
+    return "REPAIRABLE";
+  }
+
+  if (working === "Partially working") {
+    if (score < 80) return "REPAIRABLE";
+    return "PARTS";
+  }
+
+  if (working === "Not working") {
+    if (score < 20) return "REPAIRABLE";
+    return "PARTS";
+  }
 }
 
 // Multer — in-memory storage (buffer forwarded to AI service)

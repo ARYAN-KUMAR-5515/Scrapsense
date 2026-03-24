@@ -112,11 +112,9 @@ export default function CollectorDashboardPage() {
             return (
               <Link key={req._id} to={`/requests/${req._id}`}
                 className="card flex items-center gap-4 hover:shadow-md transition-shadow">
-                {req.damageScore != null ? (
-                  <DamageScoreGauge score={req.damageScore} size="sm" showLabel={false} />
-                ) : (
-                  <div className="w-[72px] h-[72px] rounded-full bg-gray-100" />
-                )}
+                <div className="w-[72px] h-[72px] rounded-full bg-gray-100 flex items-center justify-center">
+                  <span className="text-xs text-gray-500">Score</span>
+                </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-gray-900 truncate">{req.brand} {req.model}</p>
                   <p className="text-xs text-gray-400 capitalize mt-0.5">{req.city}</p>

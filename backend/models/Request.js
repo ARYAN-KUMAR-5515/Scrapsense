@@ -22,7 +22,7 @@ const requestSchema = new mongoose.Schema(
     },
     category: {
       type: String,
-      enum: ["WORKING", "REPAIRABLE", "DEAD", "PARTS"],
+      enum: ["REFURBISHABLE", "REPAIRABLE", "PARTS"],
     },
 
     // AI output

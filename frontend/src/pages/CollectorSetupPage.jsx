@@ -13,9 +13,8 @@ const INDIAN_CITIES = [
 ];
 
 const CATEGORY_OPTIONS = [
-  { label: "Working / Minor Issue", value: "WORKING" },
+  { label: "Refurbishable", value: "REFURBISHABLE" },
   { label: "Repairable", value: "REPAIRABLE" },
-  { label: "Dead / Heavy Damage", value: "DEAD" },
   { label: "Parts Only", value: "PARTS" },
 ];
 

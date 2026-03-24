@@ -20,7 +20,7 @@ const collectorSchema = new mongoose.Schema(
     phone: { type: String, trim: true },
     categories: {
       type: [String],
-      enum: ["WORKING", "REPAIRABLE", "DEAD", "PARTS"],
+      enum: ["REFURBISHABLE", "REPAIRABLE", "PARTS"],
       default: []
     },
     isActive: { type: Boolean, default: true },
