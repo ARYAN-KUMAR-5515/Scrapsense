@@ -36,6 +36,11 @@ const requestSchema = new mongoose.Schema(
     estimatedPriceLower: { type: Number, default: null },
     estimatedPriceUpper: { type: Number, default: null },
 
+    // Device info
+    launchYear: {
+      type: Number
+    },
+
     // Workflow
     status: {
       type: String,

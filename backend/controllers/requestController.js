@@ -14,6 +14,7 @@ const { validateIMEI } = require('../services/imeiService');
 const { findMatchingCollectors } = require('../services/matchingService');
 const { estimatePrice } = require('../utils/priceEstimator');
 const { REQUEST_STATUS, OFFER_STATUS } = require('../config');
+const deviceCatalog = require('../data/deviceCatalog');
 
 // Helper function to determine category based on working condition and damage score
 function determineCategory(working, score) {
@@ -114,6 +115,15 @@ const createRequest = async (req, res) => {
   // AI analysis
   const { damageScore, confidence } = await analyzeImage(req.file.buffer, req.file.originalname);
 
+  // Get device info from catalog
+  const brandKey = brand.toLowerCase();
+  const modelKey = model.toLowerCase();
+
+  const device = deviceCatalog[brandKey]?.[modelKey];
+
+  const basePrice = device?.basePrice || 5000;
+  const launchYear = device?.launchYear || new Date().getFullYear();
+
   // Price estimation
   const pricing = estimatePrice(brand, model, damageScore);
 
@@ -127,6 +137,33 @@ const createRequest = async (req, res) => {
   // Compute category based on working condition and damage score
   const category = determineCategory(workingCondition, damageScore);
 
+  // Multi-factor price estimation
+  const currentYear = new Date().getFullYear();
+  const age = currentYear - launchYear;
+
+  // Age factor
+  let ageFactor = 0.4;
+  if (age <= 1) ageFactor = 0.9;
+  else if (age <= 2) ageFactor = 0.75;
+  else if (age <= 3) ageFactor = 0.6;
+
+  // Damage factor
+  const damageFactor = 1 - (damageScore / 100);
+
+  // Category factor
+  let categoryFactor = 0.7;
+  if (category === "REFURBISHABLE") categoryFactor = 1.0;
+  else if (category === "PARTS") categoryFactor = 0.4;
+
+  // Final estimated price
+  const estimatedPrice = Math.round(
+    basePrice * ageFactor * damageFactor * categoryFactor
+  );
+
+  // Range ±20%
+  const estimatedPriceLower = Math.round(estimatedPrice * 0.8);
+  const estimatedPriceUpper = Math.round(estimatedPrice * 1.2);
+
   // Persist request
   const newRequest = await Request.create({
     userId: req.user._id,
@@ -137,12 +174,13 @@ const createRequest = async (req, res) => {
     imageRef,
     damageScore,
     aiConfidence: confidence,
-    basePrice: pricing.basePrice,
-    estimatedPrice: pricing.estimatedPrice,
-    estimatedPriceLower: pricing.lower,
-    estimatedPriceUpper: pricing.upper,
+    basePrice: basePrice,
+    estimatedPrice,
+    estimatedPriceLower,
+    estimatedPriceUpper,
     workingCondition,
     category,
+    launchYear,
     matchedCollectorIds,
     status: matchedCollectorIds.length > 0 ? REQUEST_STATUS.PENDING_OFFERS : REQUEST_STATUS.PENDING_ANALYSIS,
   });
