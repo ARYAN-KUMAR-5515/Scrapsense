@@ -13,7 +13,6 @@ export const formatCurrency = (amount) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
 
 export const REQUEST_STATUS_LABELS = {
-  PENDING_ANALYSIS: { label: 'Pending Analysis', color: 'bg-gray-100 text-gray-600' },
   PENDING_OFFERS:   { label: 'Awaiting Offers',  color: 'bg-blue-100 text-blue-700' },
   OFFERS_RECEIVED:  { label: 'Offers Received',  color: 'bg-yellow-100 text-yellow-700' },
   OFFER_ACCEPTED:   { label: 'Offer Accepted',   color: 'bg-green-100 text-green-700' },

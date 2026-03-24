@@ -6,6 +6,19 @@ import StatusBadge from '../components/ui/StatusBadge';
 import { formatCurrency, getScoreBand } from '../hooks/useScoreUtils';
 import { useAuth } from '../context/AuthContext';
 
+const getStatusLabel = (status) => {
+  switch (status) {
+    case "PENDING_OFFERS":
+      return "Open for Offers";
+    case "ACCEPTED":
+      return "Offer Accepted";
+    case "COMPLETED":
+      return "Completed";
+    default:
+      return status;
+  }
+};
+
 export default function CollectorDashboardPage() {
   const { user } = useAuth();
   const [requests, setRequests] = useState([]);
@@ -116,7 +129,9 @@ export default function CollectorDashboardPage() {
                   <p className="font-semibold text-gray-900 truncate">{req.brand} {req.model}</p>
                   <p className="text-xs text-gray-400 capitalize mt-0.5">{req.city}</p>
                   <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                    <StatusBadge status={req.status} />
+                    <span className="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-700">
+                      {getStatusLabel(req.status)}
+                    </span>
                     <span className="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-700">
                       {req.category}
                     </span>

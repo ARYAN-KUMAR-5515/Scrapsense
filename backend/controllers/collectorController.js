@@ -5,6 +5,7 @@
 
 const Collector = require('../models/Collector');
 const { USER_ROLES } = require('../config');
+const mongoose = require("mongoose");
 
 // POST /api/collectors/profile  — create or update collector profile
 const upsertProfile = async (req, res) => {
@@ -46,12 +47,10 @@ const getMatchedRequests = async (req, res) => {
 
   // Fetch matching requests
   const Request = require('../models/Request');
-  const { REQUEST_STATUS } = require('../config');
 
   const requests = await Request.find({
-    city: collector.city,
-    status: { $in: ["OPEN", "PENDING_ANALYSIS"] },
-    category: { $in: categories }
+    matchedCollectorIds: collector._id,
+    status: "PENDING_OFFERS"
   })
   .populate('userId', 'fullName email')
   .sort({ createdAt: -1 });

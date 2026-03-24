@@ -44,8 +44,8 @@ const requestSchema = new mongoose.Schema(
     // Workflow
     status: {
       type: String,
-      enum: Object.values(REQUEST_STATUS),
-      default: REQUEST_STATUS.PENDING_ANALYSIS,
+      enum: ["PENDING_OFFERS", "ACCEPTED", "COMPLETED"],
+      default: "PENDING_OFFERS",
       index: true,
     },
     matchedCollectorIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Collector' }],

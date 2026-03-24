@@ -1,31 +1,33 @@
 const mongoose = require('mongoose');
-const { OFFER_STATUS } = require('../config');
 
-const offerSchema = new mongoose.Schema(
-  {
-    requestId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Request',
-      required: true,
-      index: true,
-    },
-    collectorId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Collector',
-      required: true,
-    },
-    offeredPrice: { type: Number, required: true, min: 0 },
-    notes: { type: String, trim: true, maxlength: 500 },
-    status: {
-      type: String,
-      enum: Object.values(OFFER_STATUS),
-      default: OFFER_STATUS.PENDING,
-    },
+const offerSchema = new mongoose.Schema({
+  requestId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Request',
+    required: true,
   },
-  { timestamps: true }
-);
 
-// A collector can only submit one offer per request
-offerSchema.index({ requestId: 1, collectorId: 1 }, { unique: true });
+  collectorId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true,
+  },
+
+  price: {
+    type: Number,
+    required: true,
+  },
+
+  message: {
+    type: String,
+    default: '',
+  },
+
+  status: {
+    type: String,
+    enum: ['PENDING', 'ACCEPTED', 'REJECTED'],
+    default: 'PENDING',
+  },
+}, { timestamps: true });
 
 module.exports = mongoose.model('Offer', offerSchema);

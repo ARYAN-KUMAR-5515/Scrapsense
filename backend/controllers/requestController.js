@@ -12,7 +12,6 @@ const Collector = require('../models/Collector');
 const Device = require('../models/Device');
 const { analyzeImage } = require('../services/aiService');
 const { validateIMEI } = require('../services/imeiService');
-const { findMatchingCollectors } = require('../services/matchingService');
 const { estimatePrice } = require('../utils/priceEstimator');
 const { REQUEST_STATUS, OFFER_STATUS } = require('../config');
 
@@ -136,12 +135,17 @@ const createRequest = async (req, res) => {
   // Simulate image storage reference (in production: upload to S3/Supabase Storage)
   const imageRef = `uploads/${uuidv4()}_${req.file.originalname}`;
 
-  // Collector matching
-  const matchedCollectors = await findMatchingCollectors(city, damageScore);
-  const matchedCollectorIds = matchedCollectors.map((c) => c._id);
-
   // Compute category based on working condition and damage score
   const category = determineCategory(workingCondition, damageScore);
+
+  // Collector matching
+  const collectors = await Collector.find({
+    city: city.toLowerCase(),
+    categories: { $in: [category] },
+    isActive: true
+  });
+
+  const matchedCollectorIds = collectors.map(c => c._id);
 
   // Multi-factor price estimation
   const currentYear = new Date().getFullYear();
@@ -170,25 +174,28 @@ const createRequest = async (req, res) => {
   const estimatedPriceLower = Math.round(estimatedPrice * 0.8);
   const estimatedPriceUpper = Math.round(estimatedPrice * 1.2);
 
+  // Set default status
+  let status = "PENDING_OFFERS";
+
   // Persist request
   const newRequest = await Request.create({
-    userId: req.user._id,
+    userId: req.user.id,
     brand,
     model,
-    city: city.toLowerCase().trim(),
+    city,
     imei,
+    workingCondition,
+    category,
     imageRef,
     damageScore,
     aiConfidence: confidence,
-    basePrice: basePrice,
+    basePrice,
     estimatedPrice,
     estimatedPriceLower,
     estimatedPriceUpper,
-    workingCondition,
-    category,
     launchYear,
-    matchedCollectorIds,
-    status: matchedCollectorIds.length > 0 ? REQUEST_STATUS.PENDING_OFFERS : REQUEST_STATUS.PENDING_ANALYSIS,
+    status,
+    matchedCollectorIds
   });
 
   res.status(201).json({
@@ -238,16 +245,19 @@ const getRequestById = async (req, res) => {
 // ─── POST /api/requests/:id/offers ───────────────────────────────────────────
 // Collector submits an offer
 const submitOffer = async (req, res) => {
-  const { offeredPrice, notes } = req.body;
-  if (!offeredPrice || offeredPrice <= 0) {
-    return res.status(400).json({ success: false, message: 'offeredPrice must be a positive number.' });
+  const { price, notes } = req.body;
+  if (!price || price <= 0) {
+    return res.status(400).json({
+      success: false,
+      message: 'Price must be a positive number',
+    });
   }
 
   const request = await Request.findById(req.params.id);
   if (!request) return res.status(404).json({ success: false, message: 'Request not found.' });
 
-  if (![REQUEST_STATUS.PENDING_OFFERS, REQUEST_STATUS.OFFERS_RECEIVED].includes(request.status)) {
-    return res.status(409).json({ success: false, message: 'This request is no longer accepting offers.' });
+  if (request.status !== REQUEST_STATUS.PENDING_OFFERS) {
+    throw new Error('This request is no longer accepting offers.');
   }
 
   const collector = await Collector.findOne({ userId: req.user._id });
@@ -261,17 +271,37 @@ const submitOffer = async (req, res) => {
   const offer = await Offer.create({
     requestId: request._id,
     collectorId: collector._id,
-    offeredPrice,
+    price,
     notes,
   });
 
   // Update request status
-  await Request.findByIdAndUpdate(request._id, { status: REQUEST_STATUS.OFFERS_RECEIVED });
+  request.status = REQUEST_STATUS.OFFERS_RECEIVED;
+  await request.save();
 
   // Increment collector's offer count
   await Collector.findByIdAndUpdate(collector._id, { $inc: { totalOffersSubmitted: 1 } });
 
   res.status(201).json({ success: true, offer });
+};
+
+// ─── POST /api/requests/:id/submit-offer ─────────────────────────────────────
+// New simplified offer submission endpoint
+const submitOfferNew = async (req, res) => {
+  const { id } = req.params;
+  const { price, message } = req.body;
+
+  const offer = await Offer.create({
+    requestId: id,
+    collectorId: req.user.id,
+    price,
+    message,
+  });
+
+  res.status(201).json({
+    success: true,
+    offer,
+  });
 };
 
 // ─── POST /api/requests/:id/accept-offer ─────────────────────────────────────
@@ -301,10 +331,9 @@ const acceptOffer = async (req, res) => {
   await Offer.findByIdAndUpdate(offerId, { status: OFFER_STATUS.ACCEPTED });
   await Collector.findByIdAndUpdate(offer.collectorId, { $inc: { totalOffersAccepted: 1 } });
 
-  await Request.findByIdAndUpdate(request._id, {
-    status: REQUEST_STATUS.OFFER_ACCEPTED,
-    selectedOfferId: offerId,
-  });
+  // Set status to ACCEPTED after selecting offer
+  request.status = REQUEST_STATUS.ACCEPTED;
+  await request.save();
 
   res.json({ success: true, message: 'Offer accepted. Proceed to schedule pickup.' });
 };
@@ -340,7 +369,9 @@ const schedulePickup = async (req, res) => {
     notes,
   });
 
-  await Request.findByIdAndUpdate(request._id, { status: REQUEST_STATUS.PICKUP_SCHEDULED });
+  // Set status to COMPLETED after scheduling pickup
+  request.status = REQUEST_STATUS.COMPLETED;
+  await request.save();
 
   res.status(201).json({ success: true, schedule });
 };
@@ -352,6 +383,7 @@ module.exports = {
   getUserRequests,
   getRequestById,
   submitOffer,
+  submitOfferNew,
   acceptOffer,
   schedulePickup,
 };
