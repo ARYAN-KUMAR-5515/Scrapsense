@@ -259,6 +259,19 @@ const submitOffer = async (req, res) => {
     return res.status(403).json({ success: false, message: 'You are not matched to this request.' });
   }
 
+  // Check for existing offer
+  const existing = await Offer.findOne({
+    requestId: request._id,
+    collectorId: collector._id
+  });
+
+  if (existing) {
+    return res.status(400).json({
+      success: false,
+      message: "You have already submitted an offer for this request."
+    });
+  }
+
   const offer = await Offer.create({
     requestId: request._id,
     collectorId: collector._id,
@@ -267,7 +280,7 @@ const submitOffer = async (req, res) => {
   });
 
   // Update request status
-  request.status = REQUEST_STATUS.OFFERS_RECEIVED;
+  request.status = "PENDING_OFFERS";
   await request.save();
 
   // Increment collector's offer count
@@ -281,6 +294,29 @@ const submitOffer = async (req, res) => {
 const submitOfferNew = async (req, res) => {
   const { id } = req.params;
   const { price, message } = req.body;
+
+  // Check if collector is matched to this request
+  const request = await Request.findById(id);
+  if (!request) {
+    return res.status(404).json({
+      success: false,
+      message: "Request not found."
+    });
+  }
+
+  if (!request.matchedCollectorIds.includes(req.user.id)) {
+    return res.status(403).json({
+      success: false,
+      message: "You are not matched to this request."
+    });
+  }
+
+  if (request.status !== "PENDING_OFFERS") {
+    return res.status(400).json({
+      success: false,
+      message: "This request is no longer accepting offers."
+    });
+  }
 
   const offer = await Offer.create({
     requestId: id,
@@ -317,14 +353,31 @@ const acceptOffer = async (req, res) => {
     return res.status(404).json({ success: false, message: 'Offer not found for this request.' });
   }
 
-  // Accept selected, reject others
-  await Offer.updateMany({ requestId: request._id, _id: { $ne: offerId } }, { status: OFFER_STATUS.REJECTED });
-  await Offer.findByIdAndUpdate(offerId, { status: OFFER_STATUS.ACCEPTED });
-  await Collector.findByIdAndUpdate(offer.collectorId, { $inc: { totalOffersAccepted: 1 } });
+  // Verify ownership
+  if (request.userId.toString() !== req.user.id) {
+    return res.status(403).json({
+      success: false,
+      message: "Unauthorized"
+    });
+  }
 
-  // Set status to ACCEPTED after selecting offer
-  request.status = REQUEST_STATUS.ACCEPTED;
+  // Update request status and selected offer
+  request.status = "ACCEPTED";
+  request.selectedOfferId = offer._id;
   await request.save();
+
+  // Reject other offers
+  await Offer.updateMany(
+    { requestId: request._id, _id: { $ne: offer._id } },
+    { status: "REJECTED" }
+  );
+
+  // Accept the selected offer
+  offer.status = "ACCEPTED";
+  await offer.save();
+
+  // Increment collector's offer count
+  await Collector.findByIdAndUpdate(offer.collectorId, { $inc: { totalOffersAccepted: 1 } });
 
   res.json({ success: true, message: 'Offer accepted. Proceed to schedule pickup.' });
 };

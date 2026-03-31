@@ -18,11 +18,11 @@ const requestSchema = new mongoose.Schema(
     // Device condition and category
     workingCondition: {
       type: String,
-      enum: ["Fully working", "Partially working", "Not working"],
+      enum: ["Fully working", "Not working"],
     },
     category: {
       type: String,
-      enum: ["REPAIRABLE", "PARTS", "RECYCLABLE", "E_WASTE"],
+      enum: ["PARTS", "E_WASTE"],
       required: true
     },
 
