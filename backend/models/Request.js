@@ -22,7 +22,8 @@ const requestSchema = new mongoose.Schema(
     },
     category: {
       type: String,
-      enum: ["REFURBISHABLE", "REPAIRABLE", "PARTS"],
+      enum: ["REPAIRABLE", "PARTS", "RECYCLABLE", "E_WASTE"],
+      required: true
     },
 
     // AI output

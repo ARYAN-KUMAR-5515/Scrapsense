@@ -13,25 +13,8 @@ const Device = require('../models/Device');
 const { analyzeImage } = require('../services/aiService');
 const { validateIMEI } = require('../services/imeiService');
 const { estimatePrice } = require('../utils/priceEstimator');
+const determineCategory = require('../utils/determineCategory');
 const { REQUEST_STATUS, OFFER_STATUS } = require('../config');
-
-// Helper function to determine category based on working condition and damage score
-function determineCategory(working, score) {
-  if (working === "Fully working") {
-    if (score < 10) return "REFURBISHABLE";
-    return "REPAIRABLE";
-  }
-
-  if (working === "Partially working") {
-    if (score < 80) return "REPAIRABLE";
-    return "PARTS";
-  }
-
-  if (working === "Not working") {
-    if (score < 20) return "REPAIRABLE";
-    return "PARTS";
-  }
-}
 
 // Multer — in-memory storage (buffer forwarded to AI service)
 const upload = multer({
@@ -112,7 +95,8 @@ const createRequest = async (req, res) => {
   }
 
   // AI analysis
-  const { damageScore, confidence } = await analyzeImage(req.file.buffer, req.file.originalname);
+  const damageScore = req.body.damageScore || 75;
+  const confidence = req.body.confidence || 0.85;
 
   // Get device info from MongoDB Device model
   const device = await Device.findOne({
@@ -137,6 +121,13 @@ const createRequest = async (req, res) => {
 
   // Compute category based on working condition and damage score
   const category = determineCategory(workingCondition, damageScore);
+
+  if (!category) {
+    return res.status(400).json({
+      success: false,
+      message: "This device is suitable for reuse and not eligible for scrap."
+    });
+  }
 
   // Collector matching
   const collectors = await Collector.find({

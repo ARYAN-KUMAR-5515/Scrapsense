@@ -13,7 +13,7 @@ const upsertProfile = async (req, res) => {
 
   const collector = await Collector.findOneAndUpdate(
     { userId: req.user._id },
-    { businessName, city: city?.toLowerCase().trim(), address, phone, categories: categories || [] },
+    { businessName, city: city?.toLowerCase().trim(), address, phone, categories: categories && categories.length > 0 ? categories : ["PARTS", "E_WASTE"] },
     { upsert: true, new: true, runValidators: true }
   );
 
