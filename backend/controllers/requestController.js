@@ -119,8 +119,21 @@ const createRequest = async (req, res) => {
   // Simulate image storage reference (in production: upload to S3/Supabase Storage)
   const imageRef = `uploads/${uuidv4()}_${req.file.originalname}`;
 
+  // Normalize working condition for category determination
+  let normalizedWorking = workingCondition;
+
+  if (workingCondition === "Fully working") normalizedWorking = true;
+  else if (workingCondition === "Not working") normalizedWorking = false;
+
   // Compute category based on working condition and damage score
-  const category = determineCategory(workingCondition, damageScore);
+  const category = determineCategory(normalizedWorking, damageScore);
+
+  // Debug logging
+  console.log("DEBUG CATEGORY:", {
+    workingCondition,
+    damageScore,
+    category
+  });
 
   if (!category) {
     return res.status(400).json({
@@ -129,11 +142,25 @@ const createRequest = async (req, res) => {
     });
   }
 
+  if (!["PARTS", "E_WASTE"].includes(category)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid category generated"
+    });
+  }
+
   // Collector matching
   const collectors = await Collector.find({
-    city: city.toLowerCase(),
+    city: city.toLowerCase().trim(),
     categories: { $in: [category] },
     isActive: true
+  }).limit(20);
+
+  // Debug logging for matching
+  console.log("MATCHING DEBUG:", {
+    city,
+    category,
+    collectorsFound: collectors.length
   });
 
   const matchedCollectorIds = collectors.map(c => c._id);
@@ -153,8 +180,8 @@ const createRequest = async (req, res) => {
 
   // Category factor
   let categoryFactor = 0.7;
-  if (category === "REFURBISHABLE") categoryFactor = 1.0;
-  else if (category === "PARTS") categoryFactor = 0.4;
+  if (category === "PARTS") categoryFactor = 0.4;
+  else if (category === "E_WASTE") categoryFactor = 0.2;
 
   // Final estimated price
   const estimatedPrice = Math.round(

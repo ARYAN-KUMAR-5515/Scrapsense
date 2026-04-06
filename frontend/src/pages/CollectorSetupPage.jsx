@@ -13,9 +13,8 @@ const INDIAN_CITIES = [
 ];
 
 const CATEGORY_OPTIONS = [
-  { label: "Refurbishable", value: "REFURBISHABLE" },
-  { label: "Repairable", value: "REPAIRABLE" },
-  { label: "Parts Only", value: "PARTS" },
+  { label: "Parts", value: "PARTS" },
+  { label: "E-Waste", value: "E_WASTE" },
 ];
 
 export default function CollectorSetupPage() {
@@ -38,7 +37,9 @@ export default function CollectorSetupPage() {
           address: c.address || '',
           phone: c.phone || '',
         });
-        setCategories(c.categories || []);
+        const validCategories = ["PARTS", "E_WASTE"];
+        const filtered = (c.categories || []).filter(cat => validCategories.includes(cat));
+        setCategories(filtered);
       })
       .catch(() => {}) // New collector — no profile yet
       .finally(() => setLoading(false));

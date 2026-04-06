@@ -1,17 +1,21 @@
 function determineCategory(working, score) {
-  if (working === "Fully working" && score < 30) {
-    return null; // reject
+  // Reject reusable devices
+  if (working === true && score < 40) {
+    return null;
   }
 
-  if (working === "Fully working" && score >= 30) {
+  // Not working devices
+  if (working === false) {
+    if (score < 60) return "PARTS";
+    return "E_WASTE";
+  }
+
+  // Edge case: working but heavily damaged
+  if (working === true && score >= 40) {
     return "PARTS";
   }
 
-  if (working === "Not working" && score < 50) {
-    return "PARTS";
-  }
-
-  return "E_WASTE";
+  return null;
 }
 
 module.exports = determineCategory;

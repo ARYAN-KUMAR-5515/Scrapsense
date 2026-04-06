@@ -21,21 +21,14 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
 
-          {/* Protected — USER */}
-          <Route element={<ProtectedRoute role="USER" />}>
+          {/* Protected — All authenticated users */}
+          <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/requests/new" element={<RequestCreatePage />} />
               <Route path="/requests/:id" element={<RequestDetailPage />} />
-            </Route>
-          </Route>
-
-          {/* Protected — COLLECTOR */}
-          <Route element={<ProtectedRoute role="COLLECTOR" />}>
-            <Route element={<AppLayout />}>
               <Route path="/collector" element={<CollectorDashboardPage />} />
               <Route path="/collector/setup" element={<CollectorSetupPage />} />
-              <Route path="/requests/:id" element={<RequestDetailPage />} />
             </Route>
           </Route>
 

@@ -57,7 +57,7 @@ export default function RequestDetailPage() {
     if (!offerPrice || Number(offerPrice) <= 0) return toast.error('Enter a valid price.');
     setSubmittingOffer(true);
     try {
-      await submitOffer(id, { offeredPrice: Number(offerPrice), notes: offerNotes });
+      await submitOffer(id, { price: Number(offerPrice), notes: offerNotes });
       toast.success('Offer submitted!');
       setOfferPrice(''); setOfferNotes('');
       load();
@@ -242,7 +242,7 @@ export default function RequestDetailPage() {
       )}
 
       {/* ── COLLECTOR: Submit Offer ── */}
-      {isCollector && ['PENDING_OFFERS','OFFERS_RECEIVED'].includes(request.status) && (
+      {isCollector && request.status === 'PENDING_OFFERS' && (
         <div className="card space-y-4">
           <div className="flex items-center gap-2">
             <IndianRupee size={16} className="text-brand-600" />
