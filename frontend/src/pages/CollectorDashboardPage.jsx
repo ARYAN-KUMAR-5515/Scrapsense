@@ -19,13 +19,41 @@ const getStatusLabel = (status) => {
   }
 };
 
+function groupByPincode(requests) {
+  const map = {};
+
+  requests.forEach((req) => {
+    const key = req.pincode;
+
+    if (!map[key]) {
+      map[key] = {
+        pincode: req.pincode,
+        requests: [],
+        totalEstimated: 0
+      };
+    }
+
+    map[key].requests.push(req);
+    map[key].totalEstimated += req.estimatedPrice || 0;
+  });
+
+  return Object.values(map);
+}
+
 export default function CollectorDashboardPage() {
   const { user } = useAuth();
   const [requests, setRequests] = useState([]);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const pools = groupByPincode(requests);
+  const [purchasedPools, setPurchasedPools] = useState([]);
+
+  function handleBuyPool(poolKey) {
+    setPurchasedPools((prev) => [...prev, poolKey]);
+  }
 
   useEffect(() => {
+    // TODO: replace with getPools() later
     Promise.all([getCollectorMatchedRequests(), getCollectorProfile()])
       .then(([rRes, pRes]) => {
         setRequests(rRes.data.requests);
@@ -82,7 +110,7 @@ export default function CollectorDashboardPage() {
       {profile && (
         <div className="grid grid-cols-2 gap-3">
           {[
-            { label: 'Matched Requests', val: requests.length },
+            { label: 'Available Pools', val: requests.length },
             { label: 'Acceptance Rate', val: `${profile.acceptanceRate ?? 0}%` },
           ].map(({ label, val }) => (
             <div key={label} className="card text-center py-3">
@@ -93,8 +121,8 @@ export default function CollectorDashboardPage() {
         </div>
       )}
 
-      {/* Matched request list */}
-      <h2 className="text-sm font-semibold text-gray-700">Matched Requests</h2>
+      {/* Available pools list */}
+      <h2 className="text-sm font-semibold text-gray-700">Available Pools</h2>
 
       {loading ? (
         <div className="space-y-3">
@@ -120,38 +148,51 @@ export default function CollectorDashboardPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {requests.map((req) => {
-            const band = req.damageScore != null ? getScoreBand(req.damageScore) : null;
+          {pools.map((pool, index) => {
+            const poolKey = pool.pincode;
             return (
-              <Link key={req._id} to={`/requests/${req._id}`}
-                className="card flex items-center gap-4 hover:shadow-md transition-shadow">
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-gray-900 truncate">{req.brand} {req.model}</p>
-                  <p className="text-xs text-gray-400 capitalize mt-0.5">{req.city}</p>
-                  <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                    <span className="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-700">
-                      {getStatusLabel(req.status)}
-                    </span>
-                    <span className="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-700">
-                      {req.category}
-                    </span>
-                    {req.estimatedPrice && (
-                      <div className="space-y-1">
-                        <div className="text-lg font-semibold text-green-600">
-                          ₹{req.estimatedPrice}
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          Range: ₹{req.estimatedPriceLower} - ₹{req.estimatedPriceUpper}
-                        </div>
-                        <div className="text-xs text-gray-400">
-                          Damage Score: {req.damageScore}
-                        </div>
-                      </div>
-                    )}
-                  </div>
+              <div key={index} className="card space-y-2">
+              <div className="flex justify-between items-center">
+                <div>
+                  <p className="font-semibold text-gray-900">
+                    📍 {pool.pincode}
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    {pool.requests.length} device{pool.requests.length !== 1 ? 's' : ''}
+                  </p>
                 </div>
-                <ChevronRight size={16} className="text-gray-300 flex-shrink-0" />
-              </Link>
+                <span className="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">
+                  Pool Ready
+                </span>
+              </div>
+              <div className="text-sm text-gray-600 space-y-1">
+                {pool.requests.slice(0, 3).map((r) => (
+                  <div key={r._id}>
+                    • {r.brand} {r.model} – Score: {r.damageScore}
+                  </div>
+                ))}
+              </div>
+              <div className="flex justify-between items-center mt-2">
+                <div>
+                  <p className="text-sm text-gray-400">Estimated Total</p>
+                  <p className="text-lg font-semibold text-green-600">
+                    ₹{pool.totalEstimated}
+                  </p>
+                </div>
+                {purchasedPools.includes(poolKey) ? (
+                  <button className="btn-secondary text-sm" disabled>
+                    Purchased
+                  </button>
+                ) : (
+                  <button
+                    className="btn-primary text-sm"
+                    onClick={() => handleBuyPool(poolKey)}
+                  >
+                    Buy Pool
+                  </button>
+                )}
+              </div>
+            </div>
             );
           })}
         </div>

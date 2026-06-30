@@ -81,11 +81,11 @@ const createRequest = async (req, res) => {
     return res.status(400).json({ success: false, message: 'Image file is required.' });
   }
 
-  const { brand, model, city, imei, workingCondition } = req.body;
+  const { brand, model, city, pincode, imei, workingCondition } = req.body;
 
   // Validate required fields
-  if (!brand || !model || !city || !imei) {
-    return res.status(400).json({ success: false, message: 'brand, model, city, and imei are required.' });
+  if (!brand || !model || !city || !pincode || !imei) {
+    return res.status(400).json({ success: false, message: 'brand, model, city, pincode, and imei are required.' });
   }
 
   // IMEI validation
@@ -149,22 +149,6 @@ const createRequest = async (req, res) => {
     });
   }
 
-  // Collector matching
-  const collectors = await Collector.find({
-    city: city.toLowerCase().trim(),
-    categories: { $in: [category] },
-    isActive: true
-  }).limit(20);
-
-  // Debug logging for matching
-  console.log("MATCHING DEBUG:", {
-    city,
-    category,
-    collectorsFound: collectors.length
-  });
-
-  const matchedCollectorIds = collectors.map(c => c._id);
-
   // Multi-factor price estimation
   const currentYear = new Date().getFullYear();
   const age = currentYear - launchYear;
@@ -193,7 +177,7 @@ const createRequest = async (req, res) => {
   const estimatedPriceUpper = Math.round(estimatedPrice * 1.2);
 
   // Set default status
-  let status = "PENDING_OFFERS";
+  let status = "IN_POOL";
 
   // Persist request
   const newRequest = await Request.create({
@@ -201,6 +185,7 @@ const createRequest = async (req, res) => {
     brand,
     model,
     city,
+    pincode,
     imei,
     workingCondition,
     category,
@@ -212,14 +197,12 @@ const createRequest = async (req, res) => {
     estimatedPriceLower,
     estimatedPriceUpper,
     launchYear,
-    status,
-    matchedCollectorIds
+    status
   });
 
   res.status(201).json({
     success: true,
     request: newRequest,
-    matchedCollectorsCount: matchedCollectorIds.length,
   });
 };
 
@@ -227,7 +210,6 @@ const createRequest = async (req, res) => {
 const getUserRequests = async (req, res) => {
   const requests = await Request.find({ userId: req.user._id })
     .sort({ createdAt: -1 })
-    .populate('selectedOfferId')
     .lean();
   res.json({ success: true, requests });
 };
@@ -236,28 +218,21 @@ const getUserRequests = async (req, res) => {
 const getRequestById = async (req, res) => {
   const request = await Request.findById(req.params.id)
     .populate('userId', 'fullName email phone')
-    .populate('selectedOfferId')
     .lean();
 
   if (!request) return res.status(404).json({ success: false, message: 'Request not found.' });
 
-  // Authorization: request owner OR matched collector
+  // Authorization: request owner only
   const isOwner = request.userId._id.toString() === req.user._id.toString();
-  const collector = await Collector.findOne({ userId: req.user._id });
-  const isMatchedCollector = collector && request.matchedCollectorIds.some(
-    (id) => id.toString() === collector._id.toString()
-  );
 
-  if (!isOwner && !isMatchedCollector) {
-    return res.status(403).json({ success: false, message: 'Access denied.' });
+  if (!isOwner) {
+    return res.status(403).json({
+      success: false,
+      message: "Access denied."
+    });
   }
 
-  // Fetch offers
-  const offers = await Offer.find({ requestId: request._id })
-    .populate({ path: 'collectorId', populate: { path: 'userId', select: 'fullName email phone' } })
-    .lean();
-
-  res.json({ success: true, request, offers });
+  res.json({ success: true, request });
 };
 
 // ─── POST /api/requests/:id/offers ───────────────────────────────────────────

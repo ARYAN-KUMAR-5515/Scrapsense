@@ -34,6 +34,8 @@ export default function RequestCreatePage() {
   const [city, setCity] = useState('');
   const [imei, setImei] = useState('');
   const [workingCondition, setWorkingCondition] = useState("Fully working");
+  const [powerStatus, setPowerStatus] = useState("Turns on");
+  const [pincode, setPincode] = useState("");
 
   // Step 2
   const [submitting, setSubmitting] = useState(false);
@@ -99,6 +101,7 @@ export default function RequestCreatePage() {
   const handleSubmit = async () => {
     if (!city) return toast.error('Select your city.');
     if (!imei || imei.length !== 15) return toast.error('Enter a valid 15-digit IMEI.');
+    if (!pincode || pincode.length !== 6) return toast.error('Enter a valid 6-digit pincode.');
     setSubmitting(true);
     try {
       const fd = new FormData();
@@ -108,8 +111,10 @@ export default function RequestCreatePage() {
       fd.append('city', city);
       fd.append('imei', imei);
       fd.append('workingCondition', workingCondition);
+      fd.append('powerStatus', powerStatus);
+      fd.append('pincode', pincode);
       const { data } = await createRequest(fd);
-      toast.success(`Request created! Matched with ${data.matchedCollectorsCount} collector(s).`);
+      toast.success('Request added to pool successfully!');
       navigate(`/requests/${data.request._id}`);
     } catch (err) {
       toast.error(err.message);
@@ -237,6 +242,32 @@ export default function RequestCreatePage() {
               <option value="Partially working">Partially working</option>
               <option value="Not working">Not working</option>
             </select>
+          </div>
+
+          {/* Power Status */}
+          <div className="space-y-1">
+            <label className="block text-sm font-medium text-gray-700">Power Status</label>
+            <select 
+              className="input" 
+              value={powerStatus} 
+              onChange={(e) => setPowerStatus(e.target.value)}
+            >
+              <option value="Turns on">Turns on</option>
+              <option value="Does not turn on">Does not turn on</option>
+            </select>
+          </div>
+
+          {/* Pincode */}
+          <div className="space-y-1">
+            <label className="block text-sm font-medium text-gray-700">Pincode</label>
+            <input
+              type="text"
+              className="input"
+              value={pincode}
+              onChange={(e) => setPincode(e.target.value)}
+              placeholder="Enter pincode"
+              maxLength={6}
+            />
           </div>
 
           {/* IMEI */}

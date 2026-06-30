@@ -13,6 +13,12 @@ const requestSchema = new mongoose.Schema(
     brand: { type: String, required: true, trim: true },
     model: { type: String, required: true, trim: true },
     city: { type: String, required: true, lowercase: true, trim: true, index: true },
+    pincode: {
+      type: String,
+      required: true,
+      trim: true,
+      index: true
+    },
     imei: { type: String, required: true, trim: true },
     
     // Device condition and category
@@ -45,12 +51,10 @@ const requestSchema = new mongoose.Schema(
     // Workflow
     status: {
       type: String,
-      enum: ["PENDING_OFFERS", "ACCEPTED", "COMPLETED"],
-      default: "PENDING_OFFERS",
+      enum: ["IN_POOL", "ASSIGNED", "COMPLETED"],
+      default: "IN_POOL",
       index: true,
     },
-    matchedCollectorIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Collector' }],
-    selectedOfferId: { type: mongoose.Schema.Types.ObjectId, ref: 'Offer', default: null },
   },
   { timestamps: true }
 );

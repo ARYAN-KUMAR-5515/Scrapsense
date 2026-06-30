@@ -55,11 +55,6 @@ export const createRequest = (formData) =>
 export const getUserRequests = () => api.get('/requests');
 export const getRequestById = (id) => api.get(`/requests/${id}`);
 
-// ── Offers ────────────────────────────────────────────────────────────────────
-export const submitOffer = (requestId, data) => api.post(`/requests/${requestId}/offers`, data);
-export const acceptOffer = (requestId, offerId) =>
-  api.post(`/requests/${requestId}/accept-offer`, { offerId });
-
 // ── Pickup ────────────────────────────────────────────────────────────────────
 export const schedulePickup = (requestId, data) =>
   api.post(`/requests/${requestId}/schedule-pickup`, data);
